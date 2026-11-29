@@ -1,0 +1,70 @@
+# nikel vendor init, carried in the boot ramdisk (no vendor partition).
+#
+# The GSI's /system/etc/init/hw/init.rc imports this file as
+#   import /vendor/etc/init/hw/init.${ro.hardware}.rc
+# and ro.hardware is mt6797 from androidboot.hardware=mt6797.
+#
+# /system, /vendor and /data are already mounted by device/nikel/init-probe.c,
+# and the first stage created the stock configfs gadget
+# /config/usb_gadget/g1 with idVendor/idProduct, configs/b.1 and an
+# unlinked functions/ffs.adb (creating that instance also registers the
+# functionfs filesystem, which is lazy).
+#
+# Ordering constraints:
+#   * functionfs must be mounted before adbd starts: adbd calls usb_init()
+#     only if /dev/usb-ffs/adb/ep0 exists at startup;
+#   * ffs_func_bind() fails with -ENODEV until adbd has written its
+#     descriptors to ep0, signalled by adbd setting sys.usb.ffs.ready=1.
+#
+# The actual link (functions/ffs.adb -> configs/b.1/f1) and UDC bind are
+# performed by the platform's init.usb.configfs.rc property trigger, which
+# is a system rc (vendor-rc property triggers on these platform properties
+# did not fire).  nikel_usbbind repeats the sequence from userspace as a
+# fallback if that trigger does not run.
+
+on init
+    write /dev/kmsg NIKEL_USB_1
+    mkdir /data/misc/adb 02750 system shell
+    mkdir /dev/usb-ffs 0770 shell shell
+    mkdir /dev/usb-ffs/adb 0770 shell shell
+    mount functionfs adb /dev/usb-ffs/adb uid=2000,gid=2000
+    write /dev/kmsg NIKEL_USB_2
+    setprop sys.usb.controller 11271000.usb
+    setprop sys.usb.ffs.ready 0
+    setprop sys.usb.configfs 1
+    setprop sys.usb.config adb
+    write /dev/kmsg NIKEL_USB_3
+    start adbd
+    start nikel_usbbind
+    start nikel_diag
+
+# Poll sys.usb.ffs.ready and complete the link+bind from userspace if the
+# platform trigger above did not do it.  Logs every attempt to /dev/kmsg.
+# adbd is restarted by init after "adb root" or a USB error.  Force a UDC
+# rebind so the host re-enumerates and rebuilds its adb transport; the ffs
+# function stays linked and adbd replays BIND/ENABLE when it reopens ep0.
+on property:init.svc.adbd=stopped
+    write /dev/kmsg NIKEL_ADBD_STOPPED
+    write /sys/kernel/config/usb_gadget/g1/UDC ""
+    write /sys/kernel/config/usb_gadget/g1/UDC 11271000.usb
+
+service nikel_usbbind /system/bin/sh /vendor/bin/nikel-usbbind.sh
+    user root
+    group root system
+    oneshot
+    disabled
+
+# Manual debugging helper (not started): dumps HAL maps/backtraces.
+# service nikel_stack /system/bin/sh /vendor/bin/nikel-stack.sh
+#     user root
+#     group root
+#     oneshot
+#     disabled
+
+# One-shot diagnostic: dump the ffs/mount/adbd state to the kernel log after
+# adbd has had time to open ep0.
+service nikel_diag /system/bin/sh /vendor/bin/nikel-diag.sh
+    user root
+    group root system
+    oneshot
+    disabled

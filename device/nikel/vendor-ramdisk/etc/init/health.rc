@@ -1,0 +1,8 @@
+# AOSP default health HAL (software, reads /sys/class/power_supply/battery).
+service vendor.health-default /vendor/bin/hw/android.hardware.health-service.example
+    class hal
+    user system
+    group system
+    capabilities WAKE_ALARM BLOCK_SUSPEND
+    file /dev/kmsg w
+    stdio_to_kmsg

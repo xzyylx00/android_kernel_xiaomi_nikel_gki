@@ -1,0 +1,25 @@
+# Vendor properties provided by the boot ramdisk (no vendor partition).
+ro.hardware=mt6797
+# 64-bit primary + 32-bit secondary zygote (GSI image ships init.zygote64_32.rc)
+ro.zygote=zygote64_32
+# No GPU/EGL driver yet: skip ZygoteInit.nativePreloadGraphicsDriver(),
+# which aborts without a working GLES implementation.
+ro.zygote.disable_gl_preload=1
+ro.board.platform=mt6797
+ro.vendor.build.fingerprint=nikel/nikel/mt6797:15/BP1A.250505.005/eng.root:userdebug/test-keys
+ro.vendor.build.version.release=15
+ro.vendor.build.version.sdk=35
+# KeyMint's GetVendorPatchlevel() waits for this property to exist.
+ro.vendor.build.security_patch=2025-06-01
+ro.vendor.product.device=nikel
+ro.vendor.product.name=nikel
+ro.vendor.product.manufacturer=Xiaomi
+ro.vendor.product.model=Redmi Note 4
+# /data and /metadata are plain ext4 (no FBE/FDE).  Without this vold waits
+# forever for the vendor KeyMint "android.security.maintenance" service.
+ro.crypto.state=unencrypted
+ro.crypto.metadata.enabled=false
+# No display to confirm the RSA key prompt and no vendor KeyMint; accept adb
+# from any host so a shell is usable during bring-up.
+ro.adb.secure=0
+ro.debuggable=1

@@ -1,0 +1,16 @@
+# Software KeyMint + gatekeeper carried in the boot ramdisk (no vendor
+# partition, no TEE).  Extracted from the Android 15 arm64 emulator vendor
+# image; the pure-software implementation needs no hardware TEE.
+service vendor.keymint-default /vendor/bin/hw/android.hardware.security.keymint-service
+    class early_hal
+    user nobody
+    group nobody
+    seclabel u:r:shell:s0
+    stdio_to_kmsg
+
+service vendor.gatekeeper-1-0 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service.software
+    class hal
+    user system
+    group system
+    seclabel u:r:shell:s0
+    stdio_to_kmsg

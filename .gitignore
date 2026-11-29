@@ -1,0 +1,34 @@
+# Build outputs and generated files: this tree is source-only.
+gki/
+out/
+out-*/
+*.img
+*.xz
+*.raw
+*.log
+*.o
+*.ko
+device/nikel/kmod/*.cmd
+device/nikel/kmod/.*.cmd
+*.mod
+*.mod.c
+Module.symvers
+modules.order
+*.dtb
+*.cpio.gz
+__pycache__/
+
+# generated initramfs staging
+device/nikel/initramfs*/
+
+# binary inputs produced by scripts/prepare-vendor-ramdisk.sh
+device/nikel/vendor-ramdisk/bin/hw/*
+!device/nikel/vendor-ramdisk/bin/hw/.keep
+device/nikel/vendor-ramdisk/lib64/*.so
+!device/nikel/vendor-ramdisk/lib64/.keep
+device/nikel/vendor-ramdisk/lib/modules/*.ko
+!device/nikel/vendor-ramdisk/lib/modules/.keep
+device/nikel/vendor-ramdisk/firmware/*
+!device/nikel/vendor-ramdisk/firmware/.keep
+device/nikel/vendor-ramdisk/etc/selinux/precompiled_sepolicy
+device/nikel/vendor-ramdisk/etc/selinux/precompiled_sepolicy.*.sha256

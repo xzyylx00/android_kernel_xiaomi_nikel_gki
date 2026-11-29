@@ -1,0 +1,9 @@
+obj-m += nikel_vproc.o
+obj-m += nikel_touch.o
+obj-m += nikel_charger.o
+obj-m += nikel_alsps.o
+obj-m += nikel_keypad.o
+obj-m += nikel_pwrkey.o
+obj-m += nikel_leds.o
+obj-m += nikel_flashlight.o
+obj-m += nikel_vibrator.o
