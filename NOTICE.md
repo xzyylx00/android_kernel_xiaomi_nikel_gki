@@ -24,7 +24,8 @@ are produced locally by `scripts/prepare-vendor-ramdisk.sh`.
 - Android, AOSP, the Android robot and the Android logo are trademarks of
   Google LLC. LineageOS is a project of the LineageOS community.
 - The pure-software HALs (KeyMint, gatekeeper, health, power, power.stats,
-  vibrator, dumpstate) and their shared libraries are AOSP components from
+  vibrator, dumpstate, Bluetooth HCI) and their shared libraries are AOSP
+  components from
   the Google Android 15 (API 35) arm64 emulator **vendor** image, under
   **Apache-2.0**. They are not committed; the preparation script extracts
   them from a local SDK image into the ramdisk tree.
@@ -47,7 +48,7 @@ The following sources were consulted (not copied into this tree):
 ## Tools
 
 - OpenCode — the agent harness used for this work.
-- DeepSeek V4.1 Flash 1017 — the model used.
+- DeepSeek V4.1 Flash 1017 — the model used (see `AI-ATTRIBUTION.md`).
 - Clang/LLVM prebuilt, `dtc`, `cpio`, e2fsprogs `debugfs`, `secilc`,
   Python 3.
 

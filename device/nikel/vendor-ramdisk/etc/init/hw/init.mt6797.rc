@@ -68,3 +68,8 @@ service nikel_diag /system/bin/sh /vendor/bin/nikel-diag.sh
     group root system
     oneshot
     disabled
+
+# WMT/STP need /vendor to be live (firmware), so load them in second stage.
+on late-init
+    # insmod /vendor/lib/modules/nikel_wmt.ko (mainline test)
+    # insmod /vendor/lib/modules/nikel_stp_bt.ko (mainline test)

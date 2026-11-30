@@ -3510,6 +3510,8 @@ static void touch_power_on(void)
 			"/lib/modules/nikel_leds.ko",
 			"/lib/modules/nikel_flashlight.ko",
 			"/lib/modules/nikel_vibrator.ko",
+			"/lib/modules/nikel_consys_stp.ko",
+			"/lib/modules/nikel_stpbt.ko",
 		};
 		int m;
 

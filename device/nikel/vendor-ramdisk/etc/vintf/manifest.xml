@@ -3,9 +3,6 @@
     Add HAL entries here as vendor libraries are integrated.
 -->
 <manifest version="8.0" type="device" target-level="7">
-    <!-- kernel this device manifest was validated against -->
-    <kernel version="6.6.144"/>
-
     <hal format="aidl">
         <name>android.hardware.security.keymint</name>
         <version>3</version>
@@ -56,5 +53,10 @@
             <name>IGatekeeper</name>
             <instance>default</instance>
         </interface>
+    </hal>
+    <hal format="aidl">
+        <name>android.hardware.bluetooth</name>
+        <version>1</version>
+        <fqname>IBluetoothHci/default</fqname>
     </hal>
 </manifest>

@@ -81,7 +81,9 @@ CONFIG_NUMA=y
 CONFIG_PARAVIRT=y
 CONFIG_COMPAT=y
 CONFIG_RANDOMIZE_BASE=y
-CONFIG_CMDLINE="console=tty0 console=ttyS0,921600n1 earlycon root=/dev/ram rdinit=/init panic=5 log_buf_len=4M maxcpus=8 mitigations=off audit=0 printk.devkmsg=on loglevel=4 clk_ignore_unused pd_ignore_unused androidboot.hardware=mt6797 androidboot.selinux=permissive androidboot.verifiedbootstate=orange androidboot.force_normal_boot=1"
+CONFIG_SOFTLOCKUP_DETECTOR=y
+CONFIG_DETECT_HUNG_TASK=y
+CONFIG_CMDLINE="console=ttyS0,921600n1 earlycon root=/dev/ram rdinit=/init panic=5 log_buf_len=4M maxcpus=8 mitigations=off audit=0 printk.devkmsg=on loglevel=4 fw_devlink=permissive softlockup_panic=1 hung_task_panic=1 clk_ignore_unused pd_ignore_unused androidboot.hardware=mt6797 androidboot.selinux=permissive androidboot.verifiedbootstate=orange androidboot.force_normal_boot=1"
 CONFIG_CMDLINE_FORCE=y
 CONFIG_HIBERNATION=y
 CONFIG_WQ_POWER_EFFICIENT_DEFAULT=y
@@ -970,3 +972,12 @@ CONFIG_FS_VERITY=y
 CONFIG_ASHMEM=y
 CONFIG_DMABUF_HEAPS=y
 CONFIG_DMABUF_HEAPS_SYSTEM=y
+
+# Connectivity stack for the MT6797 CONNSYS mainline port (modules only)
+CONFIG_BT=m
+CONFIG_BT_BREDR=y
+CONFIG_BT_LE=y
+CONFIG_BT_RFCOMM=m
+CONFIG_BT_HIDP=m
+CONFIG_CFG80211=m
+CONFIG_MAC80211=m

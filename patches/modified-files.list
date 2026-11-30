@@ -16,6 +16,8 @@ drivers/misc/nikel_test_reset.c
 drivers/misc/nikel_userspace_reset.c
 drivers/mmc/host/mtk-sd.c
 drivers/phy/mediatek/phy-mtk-tphy.c
+drivers/pmdomain/mediatek/mt6797-pm-domains.h
+drivers/pmdomain/mediatek/mtk-pm-domains.c
 drivers/power/supply/cw2015_battery.c
 drivers/regulator/Kconfig
 drivers/regulator/Makefile
@@ -28,5 +30,8 @@ drivers/usb/mtu3/mtu3_core.c
 drivers/usb/mtu3/mtu3_gadget.c
 drivers/usb/mtu3/mtu3_hw_regs.h
 drivers/usb/mtu3/mtu3_plat.c
+drivers/watchdog/mtk_wdt.c
+include/dt-bindings/power/mt6797-power.h
 include/dt-bindings/reset/mediatek,mt6797-resets.h
+include/dt-bindings/reset/mt6797-resets.h
 init/main.c

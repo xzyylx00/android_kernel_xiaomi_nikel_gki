@@ -453,6 +453,7 @@
 
 		btif_tx@11000a00 {
 			compatible = "mediatek,btif_tx";
+			interrupt-parent = <&nikelsysirq>;
 			reg = <0x11000a00 0x80>;
 			interrupts = <0x00 0x74 0x08>;
 		};
@@ -1009,9 +1010,10 @@
 			interrupts = <0x00 0xf4 0x08>;
 		};
 
-		toprgu@10007000 {
+		toprgu: toprgu@10007000 {
 			compatible = "mediatek,mt6797-wdt", "mediatek,mt6589-wdt";
 			reg = <0x10007000 0x1000>;
+			#reset-cells = <0x01>;
 			/* no "interrupts": 6.6's GICv3 rejects the vendor's
 			 * EDGE_FALLING SPI spec (-EINVAL), which made mtk-wdt
 			 * probe fail and left LK's watchdog unserviced.
@@ -1198,6 +1200,7 @@
 
 		btif_rx@11000a80 {
 			compatible = "mediatek,btif_rx";
+			interrupt-parent = <&nikelsysirq>;
 			reg = <0x11000a80 0x80>;
 			interrupts = <0x00 0x75 0x08>;
 		};
@@ -3109,6 +3112,11 @@
 				vib_vol = <0x05>;
 			};
 
+			nikel-consys-pmic {
+				compatible = "nikel,mt6797-consys-pmic";
+				nikel,consys = <&consys>;
+			};
+
 		vusb33: regulator-vusb33 {
 			compatible = "mediatek,mt6351-vusb33";
 			regulator-name = "vusb33";
@@ -3133,6 +3141,38 @@
 			regulator-always-on;
 			regulator-boot-on;
 			regulator-enable-ramp-delay = <240>;
+		};
+
+		vcn18_ldo: regulator-vcn18 {
+			compatible = "mediatek,mt6351-vcn18";
+			regulator-name = "vcn18";
+			regulator-min-microvolt = <1800000>;
+			regulator-max-microvolt = <1800000>;
+			regulator-enable-ramp-delay = <44>;
+		};
+
+		vcn28_ldo: regulator-vcn28 {
+			compatible = "mediatek,mt6351-vcn28";
+			regulator-name = "vcn28";
+			regulator-min-microvolt = <2800000>;
+			regulator-max-microvolt = <2800000>;
+			regulator-enable-ramp-delay = <264>;
+		};
+
+		vcn33_bt_ldo: regulator-vcn33-bt {
+			compatible = "mediatek,mt6351-vcn33-bt";
+			regulator-name = "vcn33_bt";
+			regulator-min-microvolt = <3300000>;
+			regulator-max-microvolt = <3300000>;
+			regulator-enable-ramp-delay = <264>;
+		};
+
+		vcn33_wifi_ldo: regulator-vcn33-wifi {
+			compatible = "mediatek,mt6351-vcn33-wifi";
+			regulator-name = "vcn33_wifi";
+			regulator-min-microvolt = <3300000>;
+			regulator-max-microvolt = <3300000>;
+			regulator-enable-ramp-delay = <264>;
 		};
 		};
 
@@ -3960,21 +4000,60 @@
 			};
 		};
 
-		consys@18070000 {
+
+		consys_stp: consys@10001340 {
 			compatible = "mediatek,mt6797-consys";
-			vcn18-supply = <0x2b>;
+			reg = <0x10001340 0x04>,
+			      <0x10001350 0x04>,
+			      <0x18070008 0x04>,
+			      <0x18070110 0x04>,
+			      <0x180f0000 0x1100>,
+			      <0x10001f00 0x04>,
+			      <0x1100c000 0x1000>,
+			      <0x11000a00 0x80>,
+			      <0x11000a80 0x80>,
+			      <0x180b6000 0x100>,
+			      <0x10006000 0x1000>,
+			      <0x10001000 0x1000>;
+			reg-names = "remap", "conn2ap-sleep-mask", "chip-id", "mcu-acr",
+				    "wifi-hif", "emi-selector",
+				    "btif", "btif-dma-tx", "btif-dma-rx", "afe",
+				    "spm", "infra";
+			clocks = <0x02 0x1e>, <0x02 0x2e>;
+			clock-names = "btif", "ap-dma";
+			interrupt-parent = <&nikelsysirq>;
+			interrupts = <0x00 0x82 0x08>;
+			memory-region = <&consys_reserved>;
+			vcn18-supply = <&vcn18_ldo>;
+			vcn28-supply = <&vcn28_ldo>;
+			vcn33-bt-supply = <&vcn33_bt_ldo>;
+			vcn33-wifi-supply = <&vcn33_wifi_ldo>;
+			resets = <&toprgu 0x0c>;
+			reset-names = "con-mcu";
+			mediatek,coex-antenna-mode = <0x01>;
+			mediatek,bt-hci;
+			mediatek,one-shot-wmt-negotiate;
+			mediatek,one-shot-power-probe;
+			mediatek,one-shot-reset-release-probe;
+			mediatek,one-shot-chip-id-probe;
+			status = "okay";
+		};
+
+		consys: consys@18070000 {
+			compatible = "mediatek,mt6797-consys";
+			vcn18-supply = <&vcn18_ldo>;
 			clocks = <0x31 0x02>;
-			vcn33_bt-supply = <0x2d>;
+			vcn33_bt-supply = <&vcn33_bt_ldo>;
 			pinctrl-3 = <0x83>;
 			pinctrl-names = "default", "gps_lna_state_init", "gps_lna_state_oh", "gps_lna_state_ol";
 			pinctrl-2 = <0x82>;
-			vcn33_wifi-supply = <0x2e>;
+			vcn33_wifi-supply = <&vcn33_wifi_ldo>;
 			reg = <0x18070000 0x200 0x10007000 0x100 0x10000000 0x2000 0x10006000 0x1000>;
 			pinctrl-0 = <0x32>;
 			interrupts = <0x00 0x11c 0x08 0x00 0x11d 0x08>;
-			vcn28-supply = <0x2c>;
+			vcn28-supply = <&vcn28_ldo>;
 			clock-names = "conn";
-			status = "okay";
+			status = "disabled";
 			pinctrl-1 = <0x81>;
 		};
 
@@ -4637,6 +4716,7 @@
 
 		btif@1100c000 {
 			compatible = "mediatek,btif";
+			interrupt-parent = <&nikelsysirq>;
 			clocks = <0x02 0x1e 0x02 0x2e>;
 			reg = <0x1100c000 0x1000>;
 			interrupts = <0x00 0x82 0x08>;
@@ -4764,7 +4844,7 @@
 			reg = <0x00 0x46000000 0x00 0x400000>;
 		};
 
-		consys-reserve-memory {
+		consys_reserved: consys-reserve-memory {
 			alignment = <0x00 0x200000>;
 			compatible = "mediatek,consys-reserve-memory";
 			no-map;
@@ -5310,9 +5390,9 @@
 			va18-supply = <0x18>;
 			compatible = "mediatek,mt_pmic_regulator_supply";
 			vrf12-supply = <0x26>;
-			vcn18-supply = <0x2b>;
+			vcn18-supply = <&vcn18_ldo>;
 			vdram-supply = <0x27>;
-			vcn33_bt-supply = <0x2d>;
+			vcn33_bt-supply = <&vcn33_bt_ldo>;
 			vsim1-supply = <0x1b>;
 			vsram_proc-supply = <0x24>;
 			vio18-supply = <0x23>;
@@ -5323,14 +5403,14 @@
 			vrf18-supply = <0x22>;
 			vmc-supply = <0x1f>;
 			vxo22-supply = <0x25>;
-			vcn33_wifi-supply = <0x2e>;
+			vcn33_wifi-supply = <&vcn33_wifi_ldo>;
 			vefuse-supply = <0x2a>;
 			mhl_12v-supply = <0x2f>;
 			vio28-supply = <0x20>;
 			vbif28-supply = <0x29>;
 			vemc-supply = <0x1d>;
 			vtcxo28-supply = <0x1a>;
-			vcn28-supply = <0x2c>;
+			vcn28-supply = <&vcn28_ldo>;
 			vtcxo24-supply = <0x19>;
 		};
 
@@ -5427,7 +5507,7 @@
 		};
 
 		ldo_regulators {
-			compatible = "mediatek,mt_pmic_ldo_regulators";
+			compatible = "mediatek,mt_pmic_ldo_regulators", "simple-bus";
 
 			ldo_vemc {
 				regulator-min-microvolt = <0x2dc6c0>;
@@ -5580,14 +5660,6 @@
 				regulator-max-microvolt = <0x2ab980>;
 			};
 
-			ldo_vcn18 {
-				regulator-min-microvolt = <0x1b7740>;
-				regulator-name = "vcn18";
-				phandle = <0x2b>;
-				linux,phandle = <0x2b>;
-				regulator-enable-ramp-delay = <0x2c>;
-				regulator-max-microvolt = <0x1b7740>;
-			};
 
 			ldo_vbif28 {
 				regulator-min-microvolt = <0x2ab980>;
@@ -5620,14 +5692,6 @@
 				status = "okay";
 			};
 
-			ldo_vcn28 {
-				regulator-min-microvolt = <0x1b7740>;
-				regulator-name = "vcn28";
-				phandle = <0x2c>;
-				linux,phandle = <0x2c>;
-				regulator-enable-ramp-delay = <0x108>;
-				regulator-max-microvolt = <0x2ab980>;
-			};
 
 			ldo_vmc {
 				regulator-min-microvolt = <0x124f80>;
@@ -5670,14 +5734,6 @@
 				regulator-max-microvolt = <0x1b7740>;
 			};
 
-			ldo_vcn33_wifi {
-				regulator-min-microvolt = <0x325aa0>;
-				regulator-name = "vcn33_wifi";
-				phandle = <0x2e>;
-				linux,phandle = <0x2e>;
-				regulator-enable-ramp-delay = <0x108>;
-				regulator-max-microvolt = <0x36ee80>;
-			};
 
 			ldo_vtcxo28 {
 				regulator-min-microvolt = <0x1b7740>;
@@ -5727,14 +5783,6 @@
 				status = "okay";
 			};
 
-			ldo_vcn33_bt {
-				regulator-min-microvolt = <0x325aa0>;
-				regulator-name = "vcn33_bt";
-				phandle = <0x2d>;
-				linux,phandle = <0x2d>;
-				regulator-enable-ramp-delay = <0x108>;
-				regulator-max-microvolt = <0x36ee80>;
-			};
 		};
 	};
 

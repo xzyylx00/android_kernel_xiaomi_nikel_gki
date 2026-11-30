@@ -3,6 +3,15 @@
 Status: **not feasible in this environment.**  This note records the
 evidence so the decision does not have to be re-investigated.
 
+## Goal and constraints
+
+- Run the stock LineageOS 22.2 arm64 GSI (Android 15, API 35) on nikel
+  (MT6797, Mali-T880 MP4).
+- Keep the GSI byte-identical (p27 read-only) and the GKI 6.6 kernel
+  KMI-compatible (board code as DT + loadable modules in the boot ramdisk).
+- No vendor partition; vendor userspace lives in `/vendor` on the ramdisk.
+- No large downloads (traffic-limited), ~5.7 GB free on `/home`.
+
 ## What the GPU needs
 
 Android graphics is a three-layer stack; all three must match:
@@ -70,4 +79,3 @@ Software rendering, not a GPU driver:
   `DOWNLOADS.md`.  The host has 5.7 GB free, so this needs a larger disk
   and an explicitly allowed download window.
 
-Neither is recommended as a deliverable on its own.

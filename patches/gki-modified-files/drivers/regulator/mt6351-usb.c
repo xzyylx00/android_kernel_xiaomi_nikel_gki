@@ -23,6 +23,28 @@ static const struct regulator_ops mt6351_fixed_ops = {
 	.is_enabled = regulator_is_enabled_regmap,
 };
 
+static const unsigned int mt6351_vcn18_voltages[] = {
+	900000, 950000, 1000000, 1050000, 1200000, 1500000, 1800000,
+};
+
+static const unsigned int mt6351_vcn28_voltages[] = {
+	2800000, 2375000, 2200000, 1800000,
+};
+
+static const unsigned int mt6351_vcn33_voltages[] = {
+	3300000, 3400000, 3500000, 3600000,
+};
+
+static const struct regulator_ops mt6351_table_ldo_ops = {
+	.enable = regulator_enable_regmap,
+	.disable = regulator_disable_regmap,
+	.is_enabled = regulator_is_enabled_regmap,
+	.list_voltage = regulator_list_voltage_table,
+	.map_voltage = regulator_map_voltage_iterate,
+	.get_voltage_sel = regulator_get_voltage_sel_regmap,
+	.set_voltage_sel = regulator_set_voltage_sel_regmap,
+};
+
 static const struct regulator_ops mt6351_va10_ops = {
 	.enable = regulator_enable_regmap,
 	.disable = regulator_disable_regmap,
@@ -74,6 +96,62 @@ static const struct regulator_desc mt6351_vldo28_desc = {
 	.enable_mask = BIT(1),
 };
 
+static const struct regulator_desc mt6351_vcn18_desc = {
+	.name = "vcn18",
+	.of_match = "vcn18",
+	.type = REGULATOR_VOLTAGE,
+	.owner = THIS_MODULE,
+	.ops = &mt6351_table_ldo_ops,
+	.n_voltages = ARRAY_SIZE(mt6351_vcn18_voltages),
+	.volt_table = mt6351_vcn18_voltages,
+	.vsel_reg = 0x0b18,
+	.vsel_mask = GENMASK(10, 8),
+	.enable_reg = 0x0a52,
+	.enable_mask = BIT(1),
+};
+
+static const struct regulator_desc mt6351_vcn28_desc = {
+	.name = "vcn28",
+	.of_match = "vcn28",
+	.type = REGULATOR_VOLTAGE,
+	.owner = THIS_MODULE,
+	.ops = &mt6351_table_ldo_ops,
+	.n_voltages = ARRAY_SIZE(mt6351_vcn28_voltages),
+	.volt_table = mt6351_vcn28_voltages,
+	.vsel_reg = 0x0acc,
+	.vsel_mask = GENMASK(9, 8),
+	.enable_reg = 0x0a0c,
+	.enable_mask = BIT(1),
+};
+
+static const struct regulator_desc mt6351_vcn33_bt_desc = {
+	.name = "vcn33_bt",
+	.of_match = "vcn33-bt",
+	.type = REGULATOR_VOLTAGE,
+	.owner = THIS_MODULE,
+	.ops = &mt6351_table_ldo_ops,
+	.n_voltages = ARRAY_SIZE(mt6351_vcn33_voltages),
+	.volt_table = mt6351_vcn33_voltages,
+	.vsel_reg = 0x0ada,
+	.vsel_mask = GENMASK(10, 9),
+	.enable_reg = 0x0a98,
+	.enable_mask = BIT(1),
+};
+
+static const struct regulator_desc mt6351_vcn33_wifi_desc = {
+	.name = "vcn33_wifi",
+	.of_match = "vcn33-wifi",
+	.type = REGULATOR_VOLTAGE,
+	.owner = THIS_MODULE,
+	.ops = &mt6351_table_ldo_ops,
+	.n_voltages = ARRAY_SIZE(mt6351_vcn33_voltages),
+	.volt_table = mt6351_vcn33_voltages,
+	.vsel_reg = 0x0ada,
+	.vsel_mask = GENMASK(10, 9),
+	.enable_reg = 0x0a9a,
+	.enable_mask = BIT(1),
+};
+
 static int mt6351_usb_regulator_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
@@ -119,6 +197,10 @@ static const struct of_device_id mt6351_usb_regulator_of_match[] = {
 	{ .compatible = "mediatek,mt6351-vusb33", .data = &mt6351_vusb33_desc },
 	{ .compatible = "mediatek,mt6351-va10", .data = &mt6351_va10_desc },
 	{ .compatible = "mediatek,mt6351-vldo28", .data = &mt6351_vldo28_desc },
+	{ .compatible = "mediatek,mt6351-vcn18", .data = &mt6351_vcn18_desc },
+	{ .compatible = "mediatek,mt6351-vcn28", .data = &mt6351_vcn28_desc },
+	{ .compatible = "mediatek,mt6351-vcn33-bt", .data = &mt6351_vcn33_bt_desc },
+	{ .compatible = "mediatek,mt6351-vcn33-wifi", .data = &mt6351_vcn33_wifi_desc },
 	{ }
 };
 MODULE_DEVICE_TABLE(of, mt6351_usb_regulator_of_match);

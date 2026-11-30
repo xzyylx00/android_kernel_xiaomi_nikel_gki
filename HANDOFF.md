@@ -111,6 +111,114 @@ rule caused a panic when the vibrator timer tried to switch the motor off.
 
 `/vendor/bin/nikel-hw.sh` wraps all of the above for adb testing.
 
+## Connectivity (Wi-Fi / Bluetooth)
+
+Status: **CONNSYS, BTIF, WMT and STP work; the Bluetooth transport comes up
+from ROM firmware.  A working BT stack still needs the ROM patch, whose
+download wedges the AP.**  Wi-Fi is not started.
+
+### What works
+
+- `nikel_consys.ko` powers CONNSYS up: PMIC rails (VCN18/28/33), the SPM
+  handshake, RGU reset, CONN AXI bus protect and the CONNMCU_BUS gate.  The
+  MCU reports chip id 0x0279.
+- `nikel_btif.ko` exposes `/dev/btif`; BTIF and DMA IRQs 31/32/33 are routed
+  through the MTK sysirq and request successfully.  The clock shim uses
+  MTK's real semantics (CLR enables, SET disables) and `clock_is_on()`
+  reports 0 so the vendor driver actually enables its gates.
+- `nikel_wmt.ko` / `nikel_stp_bt.ko` load from `late-init`; `/dev/stpbt`
+  exists and HIF is BTIF.  The chip answers the version check
+  (`SOC_CONSYS.E1`, 0x8a00, patch suffix `_e1`).
+- Skipping the patch lets WMT complete from ROM firmware:
+  `WMT turn on BT OK!`, `Now it's in MTK Bluetooth Mode`, `STP is ready!`.
+  The FM-strap step answers with a different trailing byte and is now
+  non-fatal.  `BT_close` keeps the WMT BT function powered so re-opening
+  works (CONNSYS otherwise needs a full power cycle).
+- An HCI Reset written to `/dev/stpbt` is transmitted (TX DMA interrupts
+  fire, STP ACK returned) but the ROM sends no HCI payload: the Bluetooth
+  HCI implementation lives in the ROM patch.
+
+### Current blocker
+
+Downloading the stock ROM patch still wedges the AP once the transfer
+completes.  Diagnosis with EMERG breadcrumbs and pstore:
+
+- the downloader reaches the final fragment and waits for an ACK the chip
+  does not send; synthesising that ACK reports `frag 212/212` but the AP
+  then stalls, so the synthetic ACK was removed;
+- bounding the RX DMA hardirq, driving it from the RPT/WPT pointers instead
+  of the stale VALID_SIZE, resynchronising on a bogus delta, capping the
+  interrupt count, and delaying + re-enabling the BTIF clock after the
+  transfer did not prevent the stall;
+- this points at the patched MCU stalling the AP's bus rather than at the
+  driver's ring handling.
+
+The RF calibration event (opcode `0x14`) carries **378 bytes on the patched
+firmware**; the vendor driver reads six and leaves the rest in the STP queue.
+That flush was missing and is now implemented, but the post-patch stall
+remains.
+
+The mainline owner now **builds on 6.6** as `nikel_consys_stp.ko`
+(`connectivity/mainline/`): reserved-memory helpers, PM-domain shims, the
+MT6351 register header, `from_timer`, `bin_attribute` and
+`platform_irq_count` were adapted, `CONFIG_BT`/`cfg80211`/`mac80211` are
+enabled as modules, and the owner is packaged in the vendor ramdisk (not
+loaded yet).
+
+### Mainline Bluetooth HCI (working)
+
+The mainline CONSYS owner now runs on 6.6 and replaces the vendor WMT stack:
+
+- DT node `consys@10001340` with `mediatek,bt-hci`,
+  `mediatek,one-shot-wmt-negotiate`, the power/chip-id/reset probes, one
+  `memory-region`, the BTIF/DMA windows and explicit `spm`/`infra` windows.
+- The owner runs the MT6797 SPM CONN sequence itself (PWR_ON/ACK,
+  clock/ISO/reset, AXI protect).  `mtk_pm_domain_confirmed_off` deliberately
+  leaves the bootloader's live CONN island intact; cycling it loses the
+  chip-ID window.
+- VCN18/VCN28/VCN33 BT/WiFi are now real MT6351 rails in the extended
+  `mt6351-usb` driver (table voltage selectors plus regmap enable), not
+  fixed-regulator stubs.
+- The top RGU exposes the MT6797 reset controller (`#reset-cells`, status
+  callback); CONMCU reset id 12 is linked to the owner.
+- Chip ID reads `0x0279` after ~20 ms; nikel's EMI control1 is
+  `0x04600460`; MCU ACR and reset release complete; WMT negotiation reaches
+  phase DONE and starts the persistent STP task-0 link.
+- `nikel_stpbt.ko` exposes `/dev/stpbt` over
+  `mt6797_consys_bt_attach` / `mt6797_consys_bt_send`.
+
+Verified on device:
+
+```
+HCI Reset            -> 04 0e 04 01 03 0c 00
+Read Local Version   -> 04 0e 0c 01 01 10 00 08 00 00 08 46 00 00 00
+Read BD_ADDR         -> 04 0e 0a 01 09 10 00 01 79 02 46 00 00
+```
+
+The vendor `nikel_wmt` / `nikel_stp_bt` modules are no longer loaded.
+
+The Android 15 Bluetooth AIDL HAL is now installed from the emulator
+vendor image as
+`/vendor/bin/hw/android.hardware.bluetooth-service.default` with
+`vendor.ser.bt-uart=/dev/stpbt`; it registers
+`android.hardware.bluetooth.IBluetoothHci/default` and the vendor VINTF
+manifest declares it.  The service starts and passes the VINTF check.
+End-to-end stack bring-up still depends on the framework starting
+(`zygote64`/`system_server` are currently blocked by the missing GLES UI
+path), so the HAL has not yet been initialized by the Bluetooth app.
+
+### Hardening carried in this tree
+
+- RX DMA / BTIF PIO hardirq loops are bounded; zero-length or oversized
+  ring deltas no longer spin with interrupts disabled.
+- WMT/BTIF bulk hex and register dumps are disabled — dumping them from
+  IRQ context deadlocked the 6.6 console.
+- CONNSYS SPM/AXI handshake polls are time-bounded.
+- Firmware buffers use `kvzalloc`/`kvfree`; the old in-place `cred->fsuid`
+  mutation was removed.
+- STP CRC mismatches are logged and tolerated; the serial console is used
+  without the slow framebuffer console, and lockup detectors are enabled.
+
 ## Userspace and HALs
 
 - Full `apexd`, `vold`, `netd` and `zygote` start; `system_server` runs but

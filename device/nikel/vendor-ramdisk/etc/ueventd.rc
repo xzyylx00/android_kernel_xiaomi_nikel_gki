@@ -4,3 +4,4 @@
 /sys/class/leds/flashlight/cold               0666   root   root
 /sys/class/leds/flashlight/warm               0666   root   root
 /sys/class/timed_output/vibrator/enable       0666   root   root
+/dev/stpbt                                    0666   root   root
