@@ -4,20 +4,6 @@ Current state, constraints and the hardware findings behind them. Build and
 flash instructions are in `README.md`; device/kernel compatibility is in
 `compatibility.json`.
 
-## Constraints
-
-- The stock GSI on p27 is **never written**: it is mounted read-only at
-  `/system_raw`, and the boot root is an overlayfs with a tmpfs upper layer.
-  First-stage edits (`surfaceflinger.rc`, `apexd.rc`, `vold.rc`,
-  `audioserver.rc`) are created there, not on p27.
-- The kernel is **GKI with an unmodified KMI**. Board support is device tree
-  plus loadable modules in the boot ramdisk; no vendor partition exists, so
-  `/vendor` is the ramdisk rootfs.
-- The boot image uses the **old MTK/Android v0 header**, page 2048, and must
-  stay below 16 MiB (`p21`).
-- SELinux runs **permissive**: the GSI ships no vendor policy, so the vendor
-  HALs execute in the `init` domain.
-
 ## Boot chain
 
 LK loads `p21` (`out/boot-ramlog-mmc.img`): `Image.gz` + DTB, an initramfs

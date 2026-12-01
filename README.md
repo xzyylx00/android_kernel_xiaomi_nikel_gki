@@ -160,6 +160,7 @@ This project is a human–AI collaboration. The AI assistant wrote the
 first-stage init, the device-tree changes, the kernel drivers, the HAL
 packaging and most of the documentation, and operated the build/flash/test
 loop; the human owned the hardware, constraints, priorities and review.
+The exact scope, model and per-file list are in `AI-ATTRIBUTION.md`.
 
 ## Licensing
 
