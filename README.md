@@ -46,21 +46,11 @@ they are flashed unmodified and mounted read-only.
 | Flashlight (LM3643 dual-tone) | working (`/sys/class/leds/flashlight`, `cold`/`warm`) |
 | Vibrator (MT6351) | working (`/sys/class/timed_output/vibrator/enable`) |
 | Full apexd/vold/netd/zygote | working |
-| system_server (headless) | running; SurfaceFlinger retry loop without GLES |
+| system_server (headless) | running; blocks in `StartDisplayManager` |
 | Android UI (SurfaceFlinger + apps) | **blocked** — no GLES in the GSI; see `docs/GPU-PLAN.md` |
-| Bluetooth: CONSYS, WMT/STP, HCI, AIDL HAL | HCI verified over `/dev/stpbt`; HAL registered; stack waits for framework boot |
 
 SELinux runs permissive because the GSI ships no vendor policy; the vendor
 HALs therefore run in the `init` domain.
-
-## Subsystem plans (proposed, awaiting review)
-
-| Area | Document |
-|---|---|
-| Modem, Wi-Fi, Bluetooth | `docs/CONNECTIVITY-PLAN.md` |
-| Video and audio encode/decode/playback | `docs/MEDIA-PLAN.md` |
-| Sensors HAL | `docs/SENSORS-HAL-PLAN.md` |
-| GPU / Android UI | `docs/GPU-PLAN.md` |
 
 ## Design constraints
 
@@ -98,18 +88,13 @@ checkout):
    and apply `patches/gki-modified-files/` (the file list is
    `patches/modified-files.list`).
 2. **AOSP emulator vendor HALs** — the pure-software KeyMint, gatekeeper,
-   health, power, power.stats, vibrator, dumpstate and Bluetooth HCI HALs
-   plus their libraries, extracted from the Android 15 arm64 emulator
-   `vendor.img` (Apache-2.0).  The Bluetooth HAL is pointed at
-   `/dev/stpbt` through `vendor.ser.bt-uart`. The script copies them into
+   health, power, power.stats, vibrator and dumpstate HALs plus their
+   libraries, extracted from the Android 15 arm64 emulator `vendor.img`
+   (Apache-2.0). The script copies them into
    `device/nikel/vendor-ramdisk/{bin/hw,lib64}`.
 3. **SELinux precompiled policy** — compiled from the GSI's platform CIL
    with the host `secilc`; the script writes `precompiled_sepolicy` and the
    three hash files into `device/nikel/vendor-ramdisk/etc/selinux`.
-
-The official stock ROM backup (`system.ext4.win000/001`) is also a local input
-for firmware and reference blobs; extract it into an untracked directory
-(e.g. `stock-system/`). Proprietary firmware is never committed.
 
 Environment variables (defaults in parentheses):
 

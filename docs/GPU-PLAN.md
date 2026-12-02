@@ -80,28 +80,6 @@ Software rendering, not a GPU driver:
   `DOWNLOADS.md`.  The host has 5.7 GB free, so this needs a larger disk
   and an explicitly allowed download window.
 
-## Update 2026-12-01: software GLES verified offscreen
-
-A standalone Mesa **softpipe** build now runs on the GSI and renders correct
-GLES3 pixels offscreen, with no Mali GPU and no `frameworks/base`.  Built with
-the NDK from the Mesa sources already on disk:
-
-```
-renderer=softpipe
-version=OpenGL ES 3.1 Mesa 24.3.4
-mid=0,255,0,255 corner=0,0,255,255
-PASS 64x64
-```
-
-See `device/nikel/graphics/build-swrast.sh` and
-`device/nikel/graphics/tests/gles-offscreen.c`.  This proves the userspace
-software GL path; it is **not** yet a UI.  SurfaceFlinger still needs a
-gralloc mapper and composer3 HAL that present the composed buffer, so the
-"only realistic route to a UI" paragraph above still applies to on-screen
-output.  A separate Vulkan stack (SwiftShader) is not required just to get
-GLES; softpipe covers GLES2/GLES3 for offscreen and can back a future
-software composer.
-
 ## Suggested groundwork (only if wanted)
 
 Kernel-only experiments that stay GKI/GSI compatible but have **no UI

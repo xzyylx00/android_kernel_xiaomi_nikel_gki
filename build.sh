@@ -5,10 +5,13 @@
 #   out/boot-ramlog-mmc.img  same + corrected MSDC0 clock bindings
 set -e
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-export PATH="$ROOT/../toolchain/clang-prebuilt/clang-r510928/bin:$PATH"
+# Standalone checkout: the clang prebuilt is not part of this tree.
+TOOLCHAIN="${TOOLCHAIN:-$HOME/toolchain/clang-prebuilt/clang-r510928/bin}"
+export PATH="$TOOLCHAIN:$PATH"
 CC="clang --target=aarch64-linux-gnu -Os -ffreestanding -fno-stack-protector -fno-builtin -nostdlib -static -Wl,-e,_start"
 
 cd "$ROOT"
+mkdir -p out
 
 # Keep the kernel tree's copy of the defconfig in sync (this bit us once: the
 # tree copy had silently lost all MMC options).
@@ -34,12 +37,6 @@ cp device/nikel/kmod/nikel_pwrkey.ko device/nikel/initramfs-probe/lib/modules/
 cp device/nikel/kmod/nikel_leds.ko device/nikel/initramfs-probe/lib/modules/
 cp device/nikel/kmod/nikel_flashlight.ko device/nikel/initramfs-probe/lib/modules/
 cp device/nikel/kmod/nikel_vibrator.ko device/nikel/initramfs-probe/lib/modules/
-cp device/nikel/kmod/nikel_consys_stp.ko device/nikel/initramfs-probe/lib/modules/
-cp device/nikel/kmod/nikel_stpbt.ko device/nikel/initramfs-probe/lib/modules/
-cp device/nikel/kmod/nikel_consys.ko device/nikel/initramfs-probe/lib/modules/
-cp device/nikel/kmod/nikel_btif.ko device/nikel/initramfs-probe/lib/modules/
-cp device/nikel/kmod/nikel_stp_bt.ko device/nikel/initramfs-probe/lib/modules/
-cp device/nikel/kmod/nikel_wmt.ko device/nikel/initramfs-probe/lib/modules/
 cp out-tiny/drivers/iio/imu/bmi160/bmi160_core.ko \
 	device/nikel/initramfs-probe/lib/modules/
 cp out-tiny/drivers/iio/imu/bmi160/bmi160_i2c.ko \
@@ -58,22 +55,11 @@ cp out-tiny/drivers/usb/mtu3/mtu3.ko \
 	device/nikel/initramfs-probe/lib/modules/
 cp out-tiny/drivers/soc/mediatek/mtk-pmic-wrap.ko \
 	device/nikel/initramfs-probe/lib/modules/
-cp out-tiny/net/bluetooth/bluetooth.ko \
-	device/nikel/initramfs-probe/lib/modules/
-cp out-tiny/net/wireless/cfg80211.ko \
-	device/nikel/initramfs-probe/lib/modules/
-cp out-tiny/net/mac80211/mac80211.ko \
-	device/nikel/initramfs-probe/lib/modules/
 cp out-tiny/drivers/regulator/mt6351-usb.ko \
 	device/nikel/initramfs-probe/lib/modules/
 
 # GSI vendor tree: all vendor drivers/HALs/firmware/VINTF live in the ramdisk
 rm -rf device/nikel/initramfs-probe/vendor-ramdisk
-mkdir -p device/nikel/vendor-ramdisk/firmware/mediatek/mt6797
-cp -f device/nikel/vendor-ramdisk/firmware/ROMv3_patch_1_0_hdr.bin \
-	device/nikel/vendor-ramdisk/firmware/mediatek/mt6797/ 2>/dev/null || true
-cp -f device/nikel/vendor-ramdisk/firmware/ROMv3_patch_1_1_hdr.bin \
-	device/nikel/vendor-ramdisk/firmware/mediatek/mt6797/ 2>/dev/null || true
 cp -a device/nikel/vendor-ramdisk device/nikel/initramfs-probe/vendor-ramdisk
 cp device/nikel/initramfs-probe/lib/modules/*.ko \
 	device/nikel/initramfs-probe/vendor-ramdisk/lib/modules/
