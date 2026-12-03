@@ -5804,4 +5804,17 @@
 	uncali_gyro@0 {
 		compatible = "mediatek,uncali_gyro";
 	};
+
+	/* NT35532 panel backlight: LK leaves DSI0 running in video mode and
+	 * the vendor panel driver sets brightness with DCS 0x51 plus the
+	 * enable pad GPIO50.  nikel_backlight writes DSI0's VM-command
+	 * window directly; it does not reset or re-clock the DSI path. */
+	nikel-backlight@1401c000 {
+		compatible = "nikel,nt35532-backlight";
+		reg = <0x00 0x1401c000 0x00 0x1000>;
+		nikel,enable-pin = <0x32>;
+		gpio-base = <0x10005000>;
+		default-brightness = <0x80>;
+		status = "okay";
+	};
 };

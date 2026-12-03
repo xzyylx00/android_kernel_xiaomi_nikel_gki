@@ -300,7 +300,7 @@
 
 	clocks {
 
-		clk26m {
+		clk26m: clk26m {
 			compatible = "fixed-clock";
 			phandle = <0x54>;
 			linux,phandle = <0x54>;
@@ -1080,9 +1080,15 @@
 			interrupts = <0x00 0x59 0x08>;
 			clock-names = "main", "dma";
 
-			vgpu_buck@60 {
-				compatible = "mediatek,vgpu_buck";
+			vgpu_buck: vgpu_buck@60 {
+				compatible = "fcs,fan53555";
 				reg = <0x60>;
+				regulator-name = "vgpu";
+				regulator-min-microvolt = <603000>;
+				regulator-max-microvolt = <1393750>;
+				regulator-boot-on;
+				regulator-always-on;
+				fcs,suspend-voltage-selector = <1>;
 				status = "okay";
 			};
 
@@ -2824,6 +2830,55 @@
 			};
 		};
 
+		gpu_scpsys: power-controller@10006000 {
+			compatible = "mediatek,mt6797-scpsys", "syscon", "simple-mfd";
+			reg = <0x10006000 0x1000>;
+			clocks = <&topckgen 0x0a>, <&topckgen 0x06>, <&topckgen 0x08>;
+			clock-names = "mfg", "mm", "vdec";
+			#address-cells = <0x01>;
+			#size-cells = <0x00>;
+
+			gpu_power: power-controller {
+				compatible = "mediatek,mt6797-power-controller";
+				#address-cells = <0x01>;
+				#size-cells = <0x00>;
+				#power-domain-cells = <0x01>;
+
+				power-domain@5 {
+					reg = <0x05>;
+					clocks = <&infracfg 0x53>;
+					clock-names = "vcg";
+					#address-cells = <0x01>;
+					#size-cells = <0x00>;
+					#power-domain-cells = <0x00>;
+
+					power-domain@6 {
+						reg = <0x06>;
+						#address-cells = <0x01>;
+						#size-cells = <0x00>;
+						#power-domain-cells = <0x00>;
+
+						power-domain@7 {
+							reg = <0x07>;
+							#power-domain-cells = <0x00>;
+						};
+						power-domain@8 {
+							reg = <0x08>;
+							#power-domain-cells = <0x00>;
+						};
+						power-domain@9 {
+							reg = <0x09>;
+							#power-domain-cells = <0x00>;
+						};
+						power-domain@a {
+							reg = <0x0a>;
+							#power-domain-cells = <0x00>;
+						};
+					};
+				};
+			};
+		};
+
 		scpsys@10001000 {
 			compatible = "mediatek,mt6797-scpsys";
 			phandle = <0x31>;
@@ -3141,6 +3196,17 @@
 			regulator-always-on;
 			regulator-boot-on;
 			regulator-enable-ramp-delay = <240>;
+		};
+
+		vgpu_ldo: regulator-vgpu {
+			compatible = "mediatek,mt6351-vgpu";
+			regulator-name = "vgpu";
+			regulator-min-microvolt = <1218750>;
+			regulator-max-microvolt = <1218750>;
+			regulator-boot-on;
+			regulator-always-on;
+			regulator-enable-ramp-delay = <350>;
+			regulator-ramp-delay = <4000>;
 		};
 
 		vcn18_ldo: regulator-vcn18 {
@@ -4537,8 +4603,8 @@
 			reg = <0x19000000 0x400000>;
 		};
 
-		g3d_config@13000000 {
-			compatible = "mediatek,g3d_config";
+		g3d_config: g3d_config@13000000 {
+			compatible = "mediatek,mt6797-mfgsys", "mediatek,g3d_config", "syscon";
 			phandle = <0x45>;
 			linux,phandle = <0x45>;
 			reg = <0x13000000 0x1000>;
@@ -4551,14 +4617,29 @@
 			interrupts = <0x00 0xf9 0x08>;
 		};
 
-		mali@13040000 {
-			compatible = "arm,malit860", "arm,mali-t86x", "arm,malit8xx", "arm,mali-midgard";
-			clocks = <0x45 0x01 0x02 0x53 0x31 0x06 0x31 0x07 0x31 0x0b 0x31 0x0a 0x31 0x09 0x31 0x08 0x52 0x22 0x52 0x40 0x02 0x42 0x02 0x37 0x02 0x2e>;
-			interrupt-names = "JOB", "MMU", "GPU";
-			clock-frequency = <0x29b92700>;
+		gpu: gpu@13040000 {
+			compatible = "mediatek,mt6797-mali", "arm,mali-t880";
 			reg = <0x13040000 0x4000>;
-			interrupts = <0x00 0x108 0x08 0x00 0x107 0x08 0x00 0x106 0x08>;
-			clock-names = "mfg-main", "mfg52m-vcg", "mtcmos-mfg-async", "mtcmos-mfg", "mtcmos-mfg-core0", "mtcmos-mfg-core1", "mtcmos-mfg-core2", "mtcmos-mfg-core3", "mux-mfg52m", "mux-univpll2-d8", "infra-dvfs-gpu", "infra-gpupm", "infra-ap-dma";
+			interrupt-parent = <&nikelsysirq>;
+			interrupts = <0x00 0x108 0x08>,
+				     <0x00 0x107 0x08>,
+				     <0x00 0x106 0x08>;
+			interrupt-names = "job", "mmu", "gpu";
+			clocks = <&g3d_config 0x01>, <&topckgen 0x0a>,
+				 <&clk26m>, <&topckgen 0x29>,
+				 <&topckgen 0x22>, <&topckgen 0x40>,
+				 <&topckgen 0x4e>;
+			clock-names = "core", "mfg-sel", "mfg-26m",
+				      "mfg-syspll-d3", "mfg-52m-sel",
+				      "mfg-52m-parent", "mfg-mfgpll";
+			power-domains = <&gpu_power 0x07>, <&gpu_power 0x08>,
+					<&gpu_power 0x09>, <&gpu_power 0x0a>;
+			power-domain-names = "core0", "core1", "core2", "core3";
+			resets = <&toprgu 0x02>;
+			mali-supply = <&vgpu_buck>;
+			mediatek,infracfg = <&infracfg>;
+			mediatek,mfgsys = <&g3d_config>;
+			status = "okay";
 		};
 
 		mmc1@ddr50 {
@@ -5948,6 +6029,19 @@
 		height = <0x780>;
 		stride = <0x10e0>;
 		format = "a8r8g8b8";
+		status = "okay";
+	};
+
+	/* NT35532 panel backlight: LK leaves DSI0 running in video mode and
+	 * the vendor panel driver sets brightness with DCS 0x51 plus the
+	 * enable pad GPIO50.  nikel_backlight writes DSI0's VM-command
+	 * window directly; it does not reset or re-clock the DSI path. */
+	nikel-backlight@1401c000 {
+		compatible = "nikel,nt35532-backlight";
+		reg = <0x00 0x1401c000 0x00 0x1000>;
+		nikel,enable-pin = <0x32>;
+		gpio-base = <0x10005000>;
+		default-brightness = <0x80>;
 		status = "okay";
 	};
 

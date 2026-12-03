@@ -1,0 +1,14 @@
+service vendor.hwcomposer-3-nikel /vendor/bin/hw/android.hardware.graphics.composer3-service.nikel
+    class hal animation
+    user system
+    group graphics drmrpc
+    capabilities SYS_NICE
+    onrestart restart surfaceflinger
+    task_profiles ServiceCapacityLow
+
+# simplefb creates /dev/fb0 as root:root 0600.  The HAL runs as system, so give
+# it access to the framebuffer.  Remove these two lines if the kernel/uevent
+# rules already set the graphics group ownership.
+on post-fs-data
+    chown system graphics /dev/fb0
+    chmod 0660 /dev/fb0

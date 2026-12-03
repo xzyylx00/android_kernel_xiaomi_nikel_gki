@@ -1,0 +1,21 @@
+# nikel-hps: userspace A72 hotplug policy for MT6797 (nikel).
+#
+# Runs from the boot ramdisk /vendor.  The daemon waits for
+# sys.boot_completed itself and then settles for 60 s before changing any
+# CPU state.  Do not gate this on `on property:sys.boot_completed=1`:
+# vendor-rc property triggers on platform properties do not fire reliably on
+# this GSI (see init.mt6797.rc).  class late_start is started after /data is
+# mounted, which is all the daemon needs.
+#
+# All A53 cores (0-7) are left online.  Only the A72 cluster (8-9) is
+# hotplugged, through the standard /sys/devices/system/cpu/cpuN/online.
+
+on post-fs-data
+    mkdir /data/misc/nikel-hps 0770 root system
+
+service nikel_hps /vendor/bin/nikel-hps daemon
+    class late_start
+    user root
+    group root system
+    writepid /data/misc/nikel-hps/pid
+    stdio_to_kmsg

@@ -1,0 +1,7 @@
+service sensors-hal-nikel /vendor/bin/hw/android.hardware.sensors-service.nikel
+    class hal
+    user system
+    group system
+    capabilities SYS_NICE
+    stdio_to_kmsg
+    task_profiles ServiceCapacityLow

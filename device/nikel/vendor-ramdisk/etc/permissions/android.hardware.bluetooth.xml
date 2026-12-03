@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Bluetooth hardware feature for the nikel GSI bring-up.
+
+  The LineageOS arm64 GSI ships the Bluetooth stack (com.android.btservices
+  APEX) but no hardware feature declarations; those are normally supplied by
+  the device's system/vendor permission files.  Without this feature
+  SystemServer skips BluetoothService:
+      "No Bluetooth Service (Bluetooth Hardware Not Present)"
+  and no bluetooth_manager binder is ever published.
+-->
+<permissions>
+    <feature name="android.hardware.bluetooth" />
+</permissions>

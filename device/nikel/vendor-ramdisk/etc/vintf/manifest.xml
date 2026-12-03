@@ -29,12 +29,8 @@
         <version>5</version>
         <fqname>IPower/default</fqname>
     </hal>
-    <hal format="aidl">
-        <name>android.hardware.vibrator</name>
-        <version>2</version>
-        <fqname>IVibrator/default</fqname>
-        <fqname>IVibratorManager/default</fqname>
-    </hal>
+    <!-- android.hardware.vibrator v3 (real MT6351 backend) is declared by
+         etc/vintf/manifest/android.hardware.vibrator-service.nikel.xml. -->
     <hal format="aidl">
         <name>android.hardware.power.stats</name>
         <version>2</version>

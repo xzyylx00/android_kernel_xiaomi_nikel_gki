@@ -57,4 +57,9 @@ cat > "$OUT/vk_swiftshader_icd.json" <<'JSON'
 { "file_format_version": "1.0.0",
   "ICD": { "library_path": "./libvk_swiftshader.so", "api_version": "1.1.0" } }
 JSON
+
+# With __ANDROID__ the built library is itself the hwvulkan HAL module
+# (VkGetProcAddress.cpp defines HAL_MODULE_INFO_SYM), so it is deployed
+# directly under the vendor driver name.
+cp "$BUILD/libvk_swiftshader.so" "$OUT/vulkan.mt6797.so"
 echo "built $OUT"

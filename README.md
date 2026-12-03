@@ -36,21 +36,57 @@ they are flashed unmodified and mounted read-only.
 | `adb shell` on the stock GSI | working |
 | Display: kernel console on the panel (LK DSI + RDMA0 re-init) | working |
 | Touch: FT5346, multi-touch input device | working |
-| Sensors: BMI160 accel/gyro, YAS537 magnetometer, LTR579 ALS/PS | kernel drivers working (no sensors HAL yet) |
+| Sensors: BMI160 accel/gyro, YAS537 magnetometer, LTR579 ALS/PS | kernel drivers working; AIDL sensors HAL built and registered (`docs/SENSORS-HAL-IMPLEMENTATION-2026-12-03.md`) |
 | Fuel gauge: CW2015 (`/sys/class/power_supply/battery`) | working |
 | Charger: BQ24296 (status/online/limits, watchdog handling) | working |
 | KeyMint + gatekeeper + keystore2 | working (`keystore_cli_v2 generate/list/delete`) |
 | Health / power / power.stats / dumpstate HALs | working |
+| HAL services (camera-torch, lights, sensors, vibrator, composer3, allocator) | registered at boot; torch-only camera provider, no streaming |
+| Backlight | `nikel_backlight.ko` + lights `BACKLIGHT` + composer3 brightness; DSI `0x51` path packaged, hardware test pending |
+| HPS (A72 hotplug) | daemon runs (`init.svc.nikel_hps=running`) with safe `dry_run=1`; fixed static ET_EXEC build |
+| CPU down-clocks | proven on device: 897→806 MHz and 1274→1092 MHz, exact restore; module is runtime-only |
+| CPU up-clock / DA9214 | blocked: BUCKA reads return `0x00` under mainline i2c; no blind up-clock |
+| USB adb across `adb root` | `-71` root-caused and removed in gpu021; post-flash confirmation pending |
 | Buttons (power, volume up/down) | working (`nikel-pwrkey`, `nikel-keypad`) |
 | Button backlight (GPIO252) | working (`/sys/class/leds/button-backlight`) |
 | Flashlight (LM3643 dual-tone) | working (`/sys/class/leds/flashlight`, `cold`/`warm`) |
 | Vibrator (MT6351) | working (`/sys/class/timed_output/vibrator/enable`) |
-| Full apexd/vold/netd/zygote | working |
-| system_server (headless) | running; blocks in `StartDisplayManager` |
-| Android UI (SurfaceFlinger + apps) | **blocked** — no GLES in the GSI; see `docs/GPU-PLAN.md` |
+| Full apexd/vold/netd/zygote | working; netd stable with BPF, netfilter and XFRM/xt_policy |
+| system_server | working; `sys.boot_completed=1`, no OOM/watchdog loop |
+| GPU: Mali-T880 via mainline Panfrost | working; Mesa 24.3.4 vendor EGL, composer3 + allocator, mapper on cust |
+| SurfaceFlinger / boot animation | working at 1080x1920; launcher/UI rendered |
+| Android UI / launcher | working — Trebuchet + app widgets + touch; see `docs/APPWIDGET-FEATURE-2026-12-03.md` |
+| App widgets | working (`android.software.app_widgets`, `AppWidgetService`, launcher host) |
+| Audio | working via goldfish/ranchu HIDL 7.1 software HAL; speaker/NullSink preview |
+| Touch | working (FT5x06 `nikel-touch`, IDC at `/vendor/usr/idc`) |
+| Bluetooth framework feature | present: `android.hardware.bluetooth` true, `bluetooth_manager` registers, `cmd bluetooth_manager enable` succeeds |
+| Bluetooth HCI | **blocked**: STP link fails the framework burst with `-EPROTO` (`-71`); manual 3-command HCI passes, `/dev/stpbt` is not recoverable without reboot (`docs/BLUETOOTH-2026-12-03.md`) |
+| Real camera | **not feasible now**: torch-only AIDL provider; 3.18 sensor/ISP drivers only, no MTK camera HAL, missing ION/M4U/CMDQ/VCAM (`docs/CAMERA-WIFI-FEASIBILITY-2026-12-03.md`) |
+| Wi-Fi | **blocked**: vendor gen3 WLAN needs a 6.6 port and conflicts with the mainline CONSYS owner used for BT (same doc) |
+| eMMC boot watchdog | latent: first-stage MMC waits can exceed the armed 31 s watchdog; not changed in gpu021 (`docs/EMMC-BOOT-2026-12-03.md`) |
 
 SELinux runs permissive because the GSI ships no vendor policy; the vendor
 HALs therefore run in the `init` domain.
+
+## Subsystem plans (proposed, awaiting review)
+
+| Area | Document |
+|---|---|
+| **Canonical current status (2026-12-03)** | **`docs/STATUS-2026-12-03.md`** |
+| USB adb `-71` fix | `docs/USB-ADB-2026-12-03.md` |
+| CPU speed / cpufreq | `docs/CPU-SPEED-2026-12-03.md` |
+| Bluetooth | `docs/BLUETOOTH-2026-12-03.md` |
+| eMMC / boot watchdog | `docs/EMMC-BOOT-2026-12-03.md` |
+| Buttons / torch | `docs/BUTTONS-TORCH-2026-12-03.md` |
+| Camera torch | `docs/CAMERA-TORCH-2026-12-03.md` |
+| Camera / Wi-Fi feasibility | `docs/CAMERA-WIFI-FEASIBILITY-2026-12-03.md` |
+| Sensors HAL | `docs/SENSORS-HAL-IMPLEMENTATION-2026-12-03.md` |
+| Modem, Wi-Fi, Bluetooth | `docs/CONNECTIVITY-PLAN.md` |
+| Video and audio encode/decode/playback | `docs/MEDIA-PLAN.md` |
+| Audio HAL (goldfish/ranchu) | `docs/AUDIO-HAL-PLAN-2026-12-02.md` |
+| Touch IDC | `docs/TOUCH-2026-12-02.md` |
+| App widgets / launcher | `docs/APPWIDGET-FEATURE-2026-12-03.md` |
+| GPU / Android UI | `docs/GPU-PLAN.md` |
 
 ## Design constraints
 
@@ -71,12 +107,14 @@ HALs therefore run in the `init` domain.
 | `compatibility.json` | machine-readable kernel / GSI / boot compatibility |
 | `build.sh` | builds the kernel, the modules and the boot image |
 | `device/nikel/` | DTS, defconfig, first-stage `init-probe.c`, boot packer |
-| `device/nikel/kmod/` | loadable modules (touch, charger, sensors, keys, LEDs, vibrator, …) |
+| `device/nikel/kmod/` | loadable modules (touch, charger, sensors, keys, LEDs, backlight, cpufreq, vibrator, …) |
+| `device/nikel/hals/` | AIDL HAL sources: camera-torch, lights, sensors, vibrator |
+| `device/nikel/services/hps/` | A72 hotplug (HPS) userspace daemon |
 | `device/nikel/vendor-ramdisk/` | `/vendor` sources (init rc, VINTF, props, helper scripts) |
 | `patches/` | kernel deltas as plain files + the file list |
-| `docs/` | notes: GSI inspection/SELinux, sensors-HAL plan, GPU verdict, references |
+| `docs/` | notes |
 | `scripts/` | build-input preparation, flashing and log capture helpers |
-| `tools/` | host-side log readers and USB helpers |
+| `tools/` | host-side log readers |
 
 ## Binary inputs (intentionally not committed)
 
@@ -88,13 +126,18 @@ checkout):
    and apply `patches/gki-modified-files/` (the file list is
    `patches/modified-files.list`).
 2. **AOSP emulator vendor HALs** — the pure-software KeyMint, gatekeeper,
-   health, power, power.stats, vibrator and dumpstate HALs plus their
-   libraries, extracted from the Android 15 arm64 emulator `vendor.img`
-   (Apache-2.0). The script copies them into
+   health, power, power.stats, vibrator, dumpstate and Bluetooth HCI HALs
+   plus their libraries, extracted from the Android 15 arm64 emulator
+   `vendor.img` (Apache-2.0).  The Bluetooth HAL is pointed at
+   `/dev/stpbt` through `vendor.ser.bt-uart`. The script copies them into
    `device/nikel/vendor-ramdisk/{bin/hw,lib64}`.
 3. **SELinux precompiled policy** — compiled from the GSI's platform CIL
    with the host `secilc`; the script writes `precompiled_sepolicy` and the
    three hash files into `device/nikel/vendor-ramdisk/etc/selinux`.
+
+The official stock ROM backup (`system.ext4.win000/001`) is also a local input
+for firmware and reference blobs; extract it into an untracked directory
+(e.g. `stock-system/`). Proprietary firmware is never committed.
 
 Environment variables (defaults in parentheses):
 

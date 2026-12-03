@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    nikel sensors AIDL HAL.
+
+    The binary is built against android.hardware.sensors ISensors v3
+    (getInterfaceVersion() == 3, interface hash
+    8cdc9f2ea08fd57e6c60a600fea28a51a2ff12f9).  The method set is the same as
+    v2; v3 adds SensorType::MOISTURE_INTRUSION.
+
+    This fragment must be present when servicemanager starts: it validates
+    VINTF-stable AIDL service registrations against the cached device manifest.
+-->
+<manifest version="1.0" type="device">
+    <hal format="aidl">
+        <name>android.hardware.sensors</name>
+        <version>3</version>
+        <interface>
+            <name>ISensors</name>
+            <instance>default</instance>
+        </interface>
+    </hal>
+</manifest>

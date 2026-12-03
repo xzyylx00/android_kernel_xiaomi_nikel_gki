@@ -1,0 +1,32 @@
+# nikel-hps first-boot defaults.
+#
+# Installed as /vendor/etc/nikel-hps/nikel-hps.conf by gpu019.  The daemon
+# copies this file to /data/misc/nikel-hps/config only when that runtime file
+# does not exist yet, then uses it as the persistent config.
+#
+# dry_run=1 is intentional: the first boot only logs decisions and reports
+# them in `nikel-hps status`; it does not write any CPU online state.  Opt in
+# explicitly with:
+#
+#     nikel-hps set dry_run 0
+#
+# `mode` is read only while seeding /data/misc/nikel-hps/mode.  Afterwards the
+# runtime mode lives in that separate file and is changed with
+# `nikel-hps mode ...`.
+
+enabled=1
+dry_run=1
+mode=balanced
+sample_ms=1000
+start_delay_s=60
+max_boot_wait_s=300
+up_pct=75
+down_pct=15
+up_samples=3
+down_samples=20
+dwell_ms=5000
+offline_cooldown_ms=15000
+max_changes_per_min=6
+a72_enabled=1
+status_interval_s=5
+log_actions=1

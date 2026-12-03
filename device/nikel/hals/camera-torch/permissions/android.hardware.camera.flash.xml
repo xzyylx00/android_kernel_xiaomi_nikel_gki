@@ -1,0 +1,4 @@
+<permissions>
+    <!-- The stock QS flashlight tile requires FEATURE_CAMERA_FLASH. -->
+    <feature name="android.hardware.camera.flash" />
+</permissions>

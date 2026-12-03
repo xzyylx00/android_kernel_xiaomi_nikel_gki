@@ -201,10 +201,6 @@ target_link_libraries(vk_swiftshader
         $<$<BOOL:${SWIFTSHADER_ENABLE_VULKAN_DEBUGGER}>:cppdap>
 )
 
-if(ANDROID)
-    target_link_libraries(vk_swiftshader PRIVATE log android nativewindow sync)
-endif()
-
 set_shared_library_export_map(vk_swiftshader ${CMAKE_CURRENT_SOURCE_DIR})
 
 # The name of the application-facing library. Usually this would be the Vulkan Loader,

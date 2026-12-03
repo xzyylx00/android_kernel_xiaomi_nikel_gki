@@ -32,3 +32,10 @@ device/nikel/vendor-ramdisk/firmware/*
 !device/nikel/vendor-ramdisk/firmware/.keep
 device/nikel/vendor-ramdisk/etc/selinux/precompiled_sepolicy
 device/nikel/vendor-ramdisk/etc/selinux/precompiled_sepolicy.*.sha256
+
+# HAL/HPS build directories and built daemon
+device/nikel/hals/*/build/
+device/nikel/hals/*/out/
+device/nikel/services/*/build/
+device/nikel/services/*/out/
+device/nikel/vendor-ramdisk/bin/nikel-hps

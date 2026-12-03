@@ -51,6 +51,7 @@ static struct t_vtx *tv;
 static int nshape, ntext, scap, tcap;
 static float g_alpha = 1.0f;
 static float g_push_alpha = 1.0f; /* extra multiplier for one element */
+static const char *renderer_label = "SOFTWARE";
 
 static int atlas_w, atlas_h;
 static GLuint atlas_tex;
@@ -490,7 +491,7 @@ static void draw_overlay(float fps)
 	}
 	snprintf(buf, sizeof(buf), "%d FPS", (int)(fps + 0.5f));
 	text(24, H - 96, 2.0f, 1, 1, 1, buf);
-	text(W - 220, H - 96, 2.0f, 1, 1, 1, "SOFTPIPE");
+	text(W - 220, H - 96, 2.0f, 1, 1, 1, renderer_label);
 }
 
 /* -------------------------------------------------------------- GL */
@@ -704,6 +705,14 @@ int main(int argc, char **argv)
 	rgba = malloc((size_t)rw * rh * 4);
 	if (!rgba) return 3;
 
+	{
+		const char *r = (const char *)glGetString(GL_RENDERER);
+
+		if (r && strstr(r, "Panfrost"))
+			renderer_label = "PANFROST";
+		else if (r && strstr(r, "softpipe"))
+			renderer_label = "SOFTPIPE";
+	}
 	printf("fb %ux%u stride=%d; render %dx%d scale=%d; renderer=%s\n", vi.xres, vi.yres,
 	       stride, rw, rh, scale, glGetString(GL_RENDERER));
 	fflush(stdout);

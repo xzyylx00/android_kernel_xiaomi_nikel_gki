@@ -22,6 +22,16 @@
 # did not fire).  nikel_usbbind repeats the sequence from userspace as a
 # fallback if that trigger does not run.
 
+on early-init
+    # Must run before zygote-start: the GSI leaves dalvik.vm.* unset.
+    setprop dalvik.vm.heapsize 512m
+    setprop dalvik.vm.heapgrowthlimit 256m
+    setprop dalvik.vm.heapstartsize 16m
+    setprop dalvik.vm.heapminfree 2m
+    setprop dalvik.vm.heaptargetutilization 0.75
+    # May fail if the GSI already set the read-only property; harmless.
+    setprop ro.config.low_ram false
+
 on init
     write /dev/kmsg NIKEL_USB_1
     mkdir /data/misc/adb 02750 system shell
@@ -38,15 +48,13 @@ on init
     start nikel_usbbind
     start nikel_diag
 
-# Poll sys.usb.ffs.ready and complete the link+bind from userspace if the
-# platform trigger above did not do it.  Logs every attempt to /dev/kmsg.
-# adbd is restarted by init after "adb root" or a USB error.  Force a UDC
-# rebind so the host re-enumerates and rebuilds its adb transport; the ffs
-# function stays linked and adbd replays BIND/ENABLE when it reopens ep0.
-on property:init.svc.adbd=stopped
-    write /dev/kmsg NIKEL_ADBD_STOPPED
-    write /sys/kernel/config/usb_gadget/g1/UDC ""
-    write /sys/kernel/config/usb_gadget/g1/UDC 11271000.usb
+# No on property:init.svc.adbd=stopped rule here.  The GSI's own
+# init.usb.configfs.rc resets sys.usb.ffs.ready when adbd stops, so the
+# vendor reset is redundant.  The UDC must stay bound across adbd restarts
+# ("adb root", USB errors): unbinding/rebinding it re-enumerates the gadget
+# mid-restart and the host fails with "device descriptor read/64, error
+# -71".  The ffs function stays linked and adbd replays BIND/ENABLE when it
+# reopens ep0; nikel_usbbind below is the userspace fallback for link+bind.
 
 service nikel_usbbind /system/bin/sh /vendor/bin/nikel-usbbind.sh
     user root
@@ -71,5 +79,56 @@ service nikel_diag /system/bin/sh /vendor/bin/nikel-diag.sh
 
 # WMT/STP need /vendor to be live (firmware), so load them in second stage.
 on late-init
+    chmod 0666 /dev/fb0
+    chown system graphics /dev/fb0
+    # Mesa vendor EGL lives on the cust partition (the boot ramdisk is full).
+    mkdir /mnt/cust 0755 root root
+    mount ext4 /dev/block/mmcblk0p26 /mnt/cust ro
+    mkdir /vendor/lib64/egl 0755 root root
+    mount none /mnt/cust/gpu/lib64/egl /vendor/lib64/egl bind
+    mkdir /vendor/lib64/hw 0755 root root
+    mount none /mnt/cust/gpu/lib64/hw/mapper.nikel.so /vendor/lib64/hw/mapper.nikel.so bind
+    # Emulator goldfish/ranchu audio HAL payload on cust (p21 has no room).
+    mkdir /dev/socket/audioserver 0775 audioserver audioserver
+    chmod 0755 /vendor/etc/vintf /vendor/etc/vintf/manifest
+    mount none /mnt/cust/audio/bin/hw/android.hardware.audio.service /vendor/bin/hw/android.hardware.audio.service bind
+    mount none /mnt/cust/audio/lib64/android.hardware.audio.common-util.so /vendor/lib64/android.hardware.audio.common-util.so bind
+    mount none /mnt/cust/audio/lib64/android.hardware.audio.common@7.0-enums.so /vendor/lib64/android.hardware.audio.common@7.0-enums.so bind
+    mount none /mnt/cust/audio/lib64/android.hardware.audio.common@7.0-util.so /vendor/lib64/android.hardware.audio.common@7.0-util.so bind
+    mount none /mnt/cust/audio/lib64/android.hardware.audio.common@7.0.so /vendor/lib64/android.hardware.audio.common@7.0.so bind
+    mount none /mnt/cust/audio/lib64/android.hardware.audio.common@7.1-enums.so /vendor/lib64/android.hardware.audio.common@7.1-enums.so bind
+    mount none /mnt/cust/audio/lib64/android.hardware.audio.common@7.1-util.so /vendor/lib64/android.hardware.audio.common@7.1-util.so bind
+    mount none /mnt/cust/audio/lib64/android.hardware.audio.effect@7.0-util.so /vendor/lib64/android.hardware.audio.effect@7.0-util.so bind
+    mount none /mnt/cust/audio/lib64/android.hardware.audio.effect@7.0.so /vendor/lib64/android.hardware.audio.effect@7.0.so bind
+    mount none /mnt/cust/audio/lib64/android.hardware.audio@7.0-util.so /vendor/lib64/android.hardware.audio@7.0-util.so bind
+    mount none /mnt/cust/audio/lib64/android.hardware.audio@7.0.so /vendor/lib64/android.hardware.audio@7.0.so bind
+    mount none /mnt/cust/audio/lib64/android.hardware.audio@7.1-util.so /vendor/lib64/android.hardware.audio@7.1-util.so bind
+    mount none /mnt/cust/audio/lib64/android.hardware.audio@7.1.so /vendor/lib64/android.hardware.audio@7.1.so bind
+    mount none /mnt/cust/audio/lib64/android.hidl.allocator@1.0.so /vendor/lib64/android.hidl.allocator@1.0.so bind
+    mount none /mnt/cust/audio/lib64/android.hidl.memory.token@1.0.so /vendor/lib64/android.hidl.memory.token@1.0.so bind
+    mount none /mnt/cust/audio/lib64/android.hidl.memory@1.0.so /vendor/lib64/android.hidl.memory@1.0.so bind
+    mount none /mnt/cust/audio/lib64/android.hidl.safe_union@1.0.so /vendor/lib64/android.hidl.safe_union@1.0.so bind
+    mount none /mnt/cust/audio/lib64/hw/android.hardware.audio.effect@7.0-impl.so /vendor/lib64/hw/android.hardware.audio.effect@7.0-impl.so bind
+    mount none /mnt/cust/audio/lib64/hw/android.hardware.audio.legacy@7.1-impl.ranchu.so /vendor/lib64/hw/android.hardware.audio.legacy@7.1-impl.ranchu.so bind
+    mount none /mnt/cust/audio/lib64/hw/android.hardware.audio@7.1-impl.ranchu.so /vendor/lib64/hw/android.hardware.audio@7.1-impl.ranchu.so bind
+    mount none /mnt/cust/audio/lib64/hw/audio.bluetooth.default.so /vendor/lib64/hw/audio.bluetooth.default.so bind
+    mount none /mnt/cust/audio/lib64/hw/audio.primary.default.so /vendor/lib64/hw/audio.primary.default.so bind
+    mount none /mnt/cust/audio/lib64/hw/audio.r_submix.default.so /vendor/lib64/hw/audio.r_submix.default.so bind
+    mount none /mnt/cust/audio/lib64/libaconfig_storage_read_api_cc.so /vendor/lib64/libaconfig_storage_read_api_cc.so bind
+    mount none /mnt/cust/audio/lib64/libaudioutils.so /vendor/lib64/libaudioutils.so bind
+    mount none /mnt/cust/audio/lib64/libbinder.so /vendor/lib64/libbinder.so bind
+    mount none /mnt/cust/audio/lib64/libclang_rt.ubsan_standalone-aarch64-android.so /vendor/lib64/libclang_rt.ubsan_standalone-aarch64-android.so bind
+    mount none /mnt/cust/audio/lib64/libeffects.so /vendor/lib64/libeffects.so bind
+    mount none /mnt/cust/audio/lib64/libeffectsconfig.so /vendor/lib64/libeffectsconfig.so bind
+    mount none /mnt/cust/audio/lib64/libhidlmemory.so /vendor/lib64/libhidlmemory.so bind
+    mount none /mnt/cust/audio/lib64/libmedia_helper.so /vendor/lib64/libmedia_helper.so bind
+    mount none /mnt/cust/audio/lib64/libmediautils_vendor.so /vendor/lib64/libmediautils_vendor.so bind
+    mount none /mnt/cust/audio/lib64/libmemunreachable.so /vendor/lib64/libmemunreachable.so bind
+    mount none /mnt/cust/audio/lib64/libspeexresampler.so /vendor/lib64/libspeexresampler.so bind
+    mount none /mnt/cust/audio/lib64/libtinyalsav2.so /vendor/lib64/libtinyalsav2.so bind
+    mount none /mnt/cust/audio/lib/modules/af_key.ko /vendor/lib/modules/af_key.ko bind
+    insmod /vendor/lib/modules/af_key.ko
+    mount none /mnt/cust/audio/lib64/libtinyxml2.so /vendor/lib64/libtinyxml2.so bind
+    mount none /mnt/cust/audio/lib64/server_configurable_flags.so /vendor/lib64/server_configurable_flags.so bind
     # insmod /vendor/lib/modules/nikel_wmt.ko (mainline test)
     # insmod /vendor/lib/modules/nikel_stp_bt.ko (mainline test)

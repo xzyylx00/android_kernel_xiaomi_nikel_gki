@@ -2,6 +2,7 @@
 # nikel-hw.sh - test the nikel key backlight, flashlight and vibrator.
 #
 #   nikel-hw.sh status
+#   nikel-hw.sh backlight [0-255]
 #   nikel-hw.sh buttonlight on|off|<0-255>
 #   nikel-hw.sh flashlight on|off|both|<1-255>     both LM3643 dies
 #   nikel-hw.sh flashlight cold|warm [1-255]       one die only
@@ -12,15 +13,22 @@
 LEDS=/sys/class/leds
 VIB=/sys/class/timed_output/vibrator/enable
 FL=$LEDS/flashlight
+BL=/sys/class/backlight/nikel
 
 case "$1" in
 status)
+	echo -n "panel-backlight:  "; cat $BL/brightness 2>/dev/null || echo missing
 	echo -n "button-backlight: "; cat $LEDS/button-backlight/brightness 2>/dev/null || echo missing
 	echo -n "flashlight:       "; cat $FL/brightness 2>/dev/null || echo missing
 	echo -n "  cold/warm:      "; echo "$(cat $FL/cold 2>/dev/null)/$(cat $FL/warm 2>/dev/null)"
 	echo    "vibrator class:   $([ -e $VIB ] && echo present || echo missing)"
 	grep -i Name /proc/bus/input/devices 2>/dev/null | sed 's/^N: Name=/  input: /'
 	;;
+backlight)
+	if [ "$2" = on ]; then echo 255 > $BL/brightness
+	elif [ "$2" = off ]; then echo 0 > $BL/brightness
+	else echo "${2:-128}" > $BL/brightness
+	fi ;;
 buttonlight)
 	if [ "$2" = on ]; then echo 255 > $LEDS/button-backlight/brightness
 	elif [ "$2" = off ]; then echo 0 > $LEDS/button-backlight/brightness
@@ -41,6 +49,6 @@ flashlight)
 vibrate)
 	echo "${2:-300}" > $VIB ;;
 *)
-	echo "usage: $0 status|buttonlight on|off|N|flashlight on|off|both|cold|warm|forced [N]|vibrate [ms]"
+	echo "usage: $0 status|backlight [on|off|N]|buttonlight on|off|N|flashlight on|off|both|cold|warm|forced [N]|vibrate [ms]"
 	exit 1 ;;
 esac

@@ -1,5 +1,10 @@
 # Vendor properties provided by the boot ramdisk (no vendor partition).
 ro.hardware=mt6797
+# Panel is 1080x1920; SurfaceFlinger requires the density as a build property.
+ro.sf.lcd_density=320
+# Mesa Panfrost vendor EGL/GLES stack; the libs are bind-mounted from cust
+# by init.mt6797.rc (see device/nikel/graphics/build-mesa-android.sh).
+ro.hardware.egl=mt6797
 # 64-bit primary + 32-bit secondary zygote (GSI image ships init.zygote64_32.rc)
 ro.zygote=zygote64_32
 # No GPU/EGL driver yet: skip ZygoteInit.nativePreloadGraphicsDriver(),
@@ -23,3 +28,13 @@ ro.crypto.metadata.enabled=false
 # from any host so a shell is usable during bring-up.
 ro.adb.secure=0
 ro.debuggable=1
+# The GSI leaves dalvik.vm.* unset, so zygote/system_server fall back to a
+# 16 MB Java heap and system_server OOMs.  Set the heap before zygote starts.
+dalvik.vm.heapsize=512m
+dalvik.vm.heapgrowthlimit=256m
+dalvik.vm.heapstartsize=16m
+dalvik.vm.heapminfree=2m
+dalvik.vm.heaptargetutilization=0.75
+# The GSI does not define ro.config.low_ram; make the non-low-RAM intent
+# explicit.  (ro.* is write-once; this only applies if nothing set it first.)
+ro.config.low_ram=false

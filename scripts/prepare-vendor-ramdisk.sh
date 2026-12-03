@@ -34,6 +34,7 @@ trap 'rm -rf "$TMP"' EXIT
 # ---------------------------------------------------------------- HALs ----
 HAL_BINS="
 android.hardware.gatekeeper@1.0-service.software
+android.hardware.bluetooth-service.default
 android.hardware.security.keymint-service
 android.hardware.health-service.example
 android.hardware.power-service.example
@@ -44,6 +45,7 @@ android.hardware.dumpstate-service.example
 
 HAL_LIBS="
 android.hardware.common.fmq-V1-ndk.so
+android.hardware.bluetooth-V1-ndk.so
 android.hardware.common-V2-ndk.so
 android.hardware.dumpstate-V1-ndk.so
 android.hardware.gatekeeper@1.0.so

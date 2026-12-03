@@ -1,0 +1,6 @@
+# Torch-only camera provider for nikel (no camera sensor, flashlight only).
+service vendor.camera-provider-nikel /vendor/bin/hw/android.hardware.camera.provider-service.nikel
+    class hal
+    user cameraserver
+    group system camera
+    capabilities SYS_NICE

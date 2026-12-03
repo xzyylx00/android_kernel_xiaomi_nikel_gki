@@ -37,6 +37,7 @@ typedef long s64;
 #define SYS_mmap        222
 #define SYS_clone       220
 #define SYS_finit_module 273
+#define SYS_delete_module 106
 #define SYS_kill        129
 #define SYS_symlinkat   36
 #define SYS_getdents64  61
@@ -171,6 +172,19 @@ static void sleep_ms(unsigned long ms)
 	ts[0] = ms / 1000;
 	ts[1] = (ms % 1000) * 1000000L;
 	sc2(SYS_nanosleep, (long)ts, 0);
+}
+
+/* Poll for a device node; used to wait for a module's probe to finish. */
+static int wait_path(const char *path, unsigned long ms)
+{
+	unsigned long t;
+
+	for (t = 0; t <= ms; t += 100) {
+		if (have(path))
+			return 0;
+		sleep_ms(100);
+	}
+	return -1;
 }
 
 static char logbuf[65536];
@@ -1902,16 +1916,6 @@ static void filter_init_rc(void)
 			const char *m =
 				"    # nikel: vdc skipped (no vendor KeyMint)\n";
 			while (*m) out[o++] = *m++;
-		} else if (str_has(line, "exec_start bpfloader") ||
-			   str_has(line, "exec_start netbpfload")) {
-			/* The bpfloader service (from the tethering APEX rc)
-			 * carries reboot_on_failure, and this kernel has no
-			 * CONFIG_BPF_SYSCALL, so starting it reboots with
-			 * "bpfloader-failed".  BPF is only needed for
-			 * networking; skip the start for the UI bring-up. */
-			const char *m =
-				"    # nikel: BPF loader skipped (no CONFIG_BPF_SYSCALL)\n";
-			while (*m) out[o++] = *m++;
 		} else if (str_has(line, "exec_start apexd-bootstrap")) {
 			/* Run the bootstrap activation synchronously: exec_start
 			 * only forks it, so perform_apex_config/linkerconfig
@@ -2931,10 +2935,9 @@ static int gsi_boot(void)
 	 * plain ext4 mounted by the first stage (vdc calls are still skipped). */
 	/* keystore2 is enabled again now that the software KeyMint HAL is in
 	 * /vendor. */
-	/* No vendor audio HAL: audioserver SIGSEGVs in a loop, and apexd
-	 * interprets the repeated native crash as a bad APEX update and
-	 * reverts, unmounting every APEX.  Disable it for the bring-up. */
-	write_file("/system_root/system/etc/init/audioserver.rc", "");
+	/* The emulator goldfish/ranchu audio HAL is installed on the cust
+	 * partition and bind-mounted by init.mt6797.rc.  Keep the GSI
+	 * audioserver.rc intact so init can start audioserver normally. */
 
 	/* The GSI vendor init rc runs "mount_all /fstab.mt6797" on fs. */
 	{
@@ -3508,6 +3511,7 @@ static void touch_power_on(void)
 			"/lib/modules/nikel_keypad.ko",
 			"/lib/modules/nikel_pwrkey.ko",
 			"/lib/modules/nikel_leds.ko",
+			"/lib/modules/nikel_backlight.ko",
 			"/lib/modules/nikel_flashlight.ko",
 			"/lib/modules/nikel_vibrator.ko",
 			"/lib/modules/nikel_consys_stp.ko",
@@ -3519,6 +3523,46 @@ static void touch_power_on(void)
 			int mrc = load_module(hwmods[m]);
 
 			klog_hex(hwmods[m], (unsigned int)-mrc);
+		}
+	}
+
+	/* Panfrost and its DRM/scheduler helpers, after the GPU clock tree. */
+	{
+		static const char *gpumods[] = {
+			"/lib/modules/drm.ko",
+			"/lib/modules/gpu-sched.ko",
+			"/lib/modules/drm_shmem_helper.ko",
+			"/lib/modules/clk-mt6797-mfg.ko",
+			"/lib/modules/panfrost.ko",
+		};
+		int m;
+
+		for (m = 0; m < (int)(sizeof(gpumods) / sizeof(gpumods[0])); m++) {
+			int mrc = load_module(gpumods[m]);
+
+			klog_hex(gpumods[m], (unsigned int)-mrc);
+		}
+
+		/*
+		 * The first Panfrost probe can return -22 before the GPU clock /
+		 * regulator providers are fully ready.  A module reload is enough
+		 * to retry the platform probe; do it a bounded number of times and
+		 * leave /dev/dri/renderD128 established for the GSI.
+		 */
+		{
+			static const char *render = "/dev/dri/renderD128";
+			int attempt;
+
+			wait_path(render, 2000);
+			for (attempt = 1; attempt <= 4 && !have(render); attempt++) {
+				klog_hex("nikel-gpu: panfrost retry=", attempt);
+				sc2(SYS_delete_module, (long)"panfrost", 0);
+				sleep_ms(200);
+				if (load_module("/lib/modules/panfrost.ko") != 0)
+					klog("nikel-gpu: panfrost reload failed\n");
+				wait_path(render, 2000);
+			}
+			klog_hex("nikel-gpu: renderD128=", have(render));
 		}
 	}
 }

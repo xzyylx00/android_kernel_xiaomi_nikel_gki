@@ -6,41 +6,20 @@ Layout:
   ramdisk = initramfs cpio.gz (vendor files are inside it)
   second  = empty
 
-The header parameters (page size, load addresses, name, cmdline) are the
-ones the stock V10.2.2.0.MBFCN boot image uses, so the old LK accepts the
-image.  The kernel uses CONFIG_CMDLINE_FORCE, so the cmdline is not what
-Linux sees.  Point NIKEL_BOOT_REF at a known-good boot image to clone its
-header instead of using the built-in values.
+The header parameters (page size, load addresses, name, cmdline) are cloned
+from the known-good 3.18 image so the old LK accepts the image.  The kernel
+uses CONFIG_CMDLINE_FORCE, so the cloned cmdline is not what Linux sees.
 """
 import hashlib
-import os
 import struct
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+REF = ROOT / "backup" / "boot-known-good-3.18.img"
 PAGE = 2048
 ID_OFF = 576
 ID_LEN = 32
-HEADER_SIZE = 1632
-
-# Header of the stock Android 6 boot image (old MTK v0 layout).
-KERNEL_ADDR = 0x40080000
-RAMDISK_ADDR = 0x45000000
-SECOND_ADDR = 0x40F00000
-TAGS_ADDR = 0x44000000
-BOARD_NAME = b"V10.2.2.0.MBFCN"
-CMDLINE = b"bootopt=64S3,32N2,64N2"
-
-
-def make_header():
-    hdr = bytearray(HEADER_SIZE)
-    struct.pack_into("<8s10I", hdr, 0, b"ANDROID!",
-                     0, KERNEL_ADDR, 0, RAMDISK_ADDR, 0, SECOND_ADDR,
-                     TAGS_ADDR, PAGE, 0, 0)
-    hdr[48:64] = BOARD_NAME.ljust(16, b"\0")[:16]
-    hdr[64:64 + len(CMDLINE)] = CMDLINE
-    return hdr
 
 
 def read_header(path):
@@ -86,8 +65,7 @@ def main():
     ramdisk = ramdisk_path.read_bytes()
     kernel = image + dtb
 
-    ref = os.environ.get("NIKEL_BOOT_REF")
-    hdr = read_header(Path(ref)) if ref else make_header()
+    hdr = read_header(REF)
     img = build(hdr, kernel, ramdisk)
     out = Path(sys.argv[3])
     out.write_bytes(img)

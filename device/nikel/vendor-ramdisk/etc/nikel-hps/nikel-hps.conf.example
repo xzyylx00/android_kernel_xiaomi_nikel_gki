@@ -1,0 +1,55 @@
+# nikel-hps configuration example.
+#
+# The daemon uses compiled-in defaults until it creates
+# /data/misc/nikel-hps/config on first run.  Edit that file (or use
+# `nikel-hps set KEY VALUE`) and send SIGHUP, or just wait one sample
+# interval; `nikel-hps set` signals the daemon automatically.
+#
+# Mode lives in a separate file (/data/misc/nikel-hps/mode) because it is
+# changed at runtime more often:
+#     nikel-hps mode powersave|balanced|performance
+
+# Master switch.  0 = report only, never write CPU state.
+enabled=1
+
+# 1 = log decisions but do not write /sys/.../online.
+# gpu019 installs the safe default config with dry_run=1; opt in with
+#     nikel-hps set dry_run 0
+dry_run=1
+
+# Initial mode, used only when /data/misc/nikel-hps/mode does not exist.
+# After first boot the runtime mode is changed with `nikel-hps mode ...`.
+mode=balanced
+
+# Sampling period and boot settle delay.  The daemon also waits for
+# sys.boot_completed before the settle delay starts.
+sample_ms=1000
+start_delay_s=60
+max_boot_wait_s=300
+
+# Balanced-mode thresholds.  A53 busy is measured over CPU 0-7; system busy
+# is measured over every online CPU.  Values are percent.
+#
+# Promote one A72 after up_samples consecutive samples with A53 busy >=
+# up_pct.  Demote one A72 after down_samples consecutive samples with system
+# busy <= down_pct.  A busy A72 is kept online even if the A53s are idle.
+up_pct=75
+down_pct=15
+up_samples=3
+down_samples=20
+
+# Anti-thrash guards.  At most one core changes per sample; at least this
+# long between changes; never offline within this long after an online; and
+# no more than this many changes in a rolling minute.
+dwell_ms=5000
+offline_cooldown_ms=15000
+max_changes_per_min=6
+
+# Set to 0 to leave the A72 cluster completely untouched.
+a72_enabled=1
+
+# How often the status file is rewritten (actions always rewrite it).
+status_interval_s=5
+
+# Log every action to /dev/kmsg.
+log_actions=1

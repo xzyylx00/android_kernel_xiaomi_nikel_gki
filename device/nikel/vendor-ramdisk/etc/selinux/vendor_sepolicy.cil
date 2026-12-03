@@ -1,2 +1,2 @@
-; nikel: vendor policy is empty; the policy is precompiled against the GSI platform CIL.
-; See docs/GSI-SELINUX.md.
+# nikel: vendor policy is empty (no vendor HALs); policy is precompiled
+# against the GSI platform CIL.  See docs/GSI-SELINUX.md.

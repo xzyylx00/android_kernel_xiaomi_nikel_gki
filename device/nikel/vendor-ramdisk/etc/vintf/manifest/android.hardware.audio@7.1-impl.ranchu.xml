@@ -1,0 +1,16 @@
+<!--
+    Goldfish/ranchu audio HIDL 7.1 + effect 7.0.  The ELF payload lives on
+    /mnt/cust/audio and is bind-mounted by init.mt6797.rc.
+-->
+<manifest version="8.0" type="device">
+    <hal format="hidl">
+        <name>android.hardware.audio</name>
+        <transport>hwbinder</transport>
+        <fqname>@7.1::IDevicesFactory/default</fqname>
+    </hal>
+    <hal format="hidl">
+        <name>android.hardware.audio.effect</name>
+        <transport>hwbinder</transport>
+        <fqname>@7.0::IEffectsFactory/default</fqname>
+    </hal>
+</manifest>

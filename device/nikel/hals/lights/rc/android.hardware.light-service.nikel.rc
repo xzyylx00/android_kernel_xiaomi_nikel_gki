@@ -1,0 +1,6 @@
+service vendor.light-hal-nikel /vendor/bin/hw/android.hardware.light-service.nikel
+    class hal
+    user system
+    group system
+    # Keep the LEDs in a defined state while shutting down.
+    shutdown critical

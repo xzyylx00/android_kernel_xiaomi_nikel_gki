@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    android.hardware.light AIDL v2 (ILights/default).
+
+    The service binary is built against the frozen android.hardware.light
+    API version 2 and getInterfaceVersion() returns 2.  This fragment must be
+    present under /vendor/etc/vintf/manifest/ when servicemanager starts; a
+    vintf-stable AIDL service added later is rejected by servicemanager with
+    "VINTF declaration error".
+-->
+<manifest version="1.0" type="device">
+    <hal format="aidl">
+        <name>android.hardware.light</name>
+        <version>2</version>
+        <fqname>ILights/default</fqname>
+    </hal>
+</manifest>
